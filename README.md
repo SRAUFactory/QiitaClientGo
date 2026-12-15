@@ -2,7 +2,7 @@
 
 Qiita APIとローカルMarkdownファイルを双方向同期するための高速・安全なGo製CLIツールです。
 
-サードパーティ製ライブラリを一切含まず、**Go標準ライブラリのみ（外部依存ゼロ）**で実装されています。サプライチェーン攻撃リスクを排除し、GitHub Actions等のCI/CDパイプラインやローカル環境で安全に動作します。
+サードパーティ製ライブラリを一切含まず、**Go標準ライブラリのみ（外部依存ゼロ）** で実装されています。サプライチェーン攻撃リスクを排除し、GitHub Actions等のCI/CDパイプラインやローカル環境で安全に動作します。
 
 ---
 
@@ -40,11 +40,49 @@ cd QiitaClientGo
 go build -ldflags "-s -w" -o bin/qiita-client .
 ```
 
+### コンテナで起動
+
+[Dockerfile][dockerfile]は OCI 互換なので、[Docker][docker] や [Apple Container][container] などのコンテナ上で実行可能です。
+
+[dockerfile]: ./Dockerfile
+[docker]: https://www.docker.com/ja-jp/
+[container]: https://github.com/apple/container
+
+- Docker
+
+```bash
+# イメージのビルド（VM の仮装ディスクに clone してビルドされます）
+docker build -t qiita-client https://github.com/SRAUFactory/QiitaClientGo.git
+# イメージの脆弱性チェック
+docker scout cves qiita-client
+# コンテナ起動 & fetch 実行（カレントディレクトリを /workspace にマウント）
+cd path/to/articles
+export QIITA_TOKEN="..."
+docker run --rm -e QIITA_TOKEN -v "${PWD}:/workspace" qiita-client fetch
+```
+
+- Apple Container
+
+```bash
+# サーバーの起動
+container system start
+# リポジトリの clone (/tmp)
+git clone --depth 1 https://github.com/SRAUFactory/QiitaClientGo.git /tmp/qiita-client
+# イメージのビルド
+container build -t qiita-client /tmp/qiita-client
+# コンテナ起動 & fetch 実行（カレントディレクトリを /workspace にマウント）
+cd path/to/articles
+export QIITA_TOKEN="..."
+container run --rm -e QIITA_TOKEN -v "${PWD}:/workspace" qiita-client fetch
+# サーバーの終了（必要なら）
+container system stop
+```
+
 ---
 
 ## 認証
 
-Qiitaの個人用アクセストークン（`read_qiita`, `write_qiita` スコープ）を環境変数 `QIITA_TOKEN` に設定します。
+Qiitaの[アプリケーション設定](https://qiita.com/settings/applications)から個人用アクセストークン（`read_qiita`, `write_qiita` スコープ）を発行し、環境変数 `QIITA_TOKEN` に設定します。
 
 ```bash
 export QIITA_TOKEN="your_qiita_access_token_here"
